@@ -22,8 +22,8 @@ env:
 
 jobs:
   test:
-    name: OctoPrint ${{ matrix.octoprint }} / Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    name: OctoPrint ${{ matrix.octoprint }} / Python ${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -31,12 +31,16 @@ jobs:
         include:
           - python: "3.8"
             octoprint: "1.11.7"
+            os: ubuntu-24.04
           - python: "3.9"
             octoprint: "2.0.2"
+            os: ubuntu-24.04
           - python: "3.13"
             octoprint: "2.0.2"
+            os: ubuntu-26.04
           - python: "3.14"
             octoprint: "2.0.2"
+            os: ubuntu-26.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

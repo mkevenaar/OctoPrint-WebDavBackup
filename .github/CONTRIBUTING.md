@@ -43,7 +43,8 @@ python -m twine check dist/*
 ```
 
 CI tests OctoPrint 1.11.7 on Python 3.8 and OctoPrint 2.0.2 on Python 3.9,
-3.13, and 3.14. Tests use the installed OctoPrint APIs and mock WebDAV requests,
+3.13, and 3.14. Python 3.8 and 3.9 use Ubuntu 24.04; Python 3.13 and 3.14 use
+Ubuntu 26.04. Tests use the installed OctoPrint APIs and mock WebDAV requests,
 so a WebDAV server or printer is not required.
 
 ## Making changes
