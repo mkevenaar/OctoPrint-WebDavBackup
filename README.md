@@ -28,8 +28,30 @@ You need a working WebDAV storage solution, such as Nextcloud, to upload your ba
 ### Python 3
 This plugin requires Python 3.8 or later. OctoPrint 2.0.2 requires Python 3.9 or later.
 
-### libxml2-dev and libxslt1-dev (Raspberry Pi)
-If pip needs to build _lxml_ from source, you will need the libxml2 and libxslt1 development packages. On Debian based operating systems, including Raspberry Pi OS, install them with _apt-get install libxml2-dev libxslt1-dev_. These packages are unnecessary when pip can use a pre-built wheel.
+### System libraries (Raspberry Pi / OctoPi)
+
+The WebDAV client depends on _lxml_. Some pre-built Raspberry Pi wheels link to system libraries, so a successful pip installation does not always mean that the plugin can load.
+
+On Raspberry Pi OS / OctoPi, install the libxslt runtime library before installing the plugin:
+
+```shell
+sudo apt update
+sudo apt install libxslt1.1
+```
+
+The package manager also installs the required libxml2 runtime dependency. If the plugin fails to load with `ImportError: libxslt.so.1: cannot open shared object file`, run the commands above and restart OctoPrint. Python package installation cannot install these operating system packages.
+
+For an OctoPi installation using `/opt/octopi/oprint`, verify the Python dependencies with:
+
+```shell
+/opt/octopi/oprint/bin/python -c "from webdav3.client import Client; print('WebDAV dependencies load successfully')"
+```
+
+If pip needs to compile _lxml_ from source, it also needs the development headers. On Debian based operating systems, install them with:
+
+```shell
+sudo apt install libxml2-dev libxslt1-dev
+```
 
 ## Setup
 

@@ -21,6 +21,7 @@
 - Add regression tests covering backup, timelapse, and filtered local-file uploads, upload failures, and template rendering.
 - Add CI for OctoPrint 1.11.7 and 2.0.2, package validation, and release automation using GitTools Actions v5 and GitVersion 7.
 - Add contribution, support, security, and privacy documentation.
+- Document the libxslt runtime dependency needed by dynamically linked _lxml_ wheels on Raspberry Pi / OctoPi, including recovery from `ImportError: libxslt.so.1`.
 
 ### Upgrade notes
 
