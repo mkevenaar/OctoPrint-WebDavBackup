@@ -1,18 +1,17 @@
 # coding=utf-8
-from __future__ import absolute_import
 from os import path as ospath
 from os import remove as osremove
 import math
 import logging
+import posixpath
 from webdav3.client import Client
 from webdav3.exceptions import WebDavException, ResponseErrorCode, RemoteResourceNotFound, RemoteParentNotFound
 from fnmatch import fnmatch as fn
 from datetime import datetime
 from http import HTTPStatus
 import octoprint.plugin
-from octoprint.events import Events, eventManager
-from octoprint.server import user_permission
-from octoprint.settings import settings
+from octoprint.events import Events
+from octoprint.filemanager import FileDestinations
 
 class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                               octoprint.plugin.AssetPlugin,
@@ -62,7 +61,7 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
         upload_other = self._settings.get(["upload_other"])
         remove_after_upload = self._settings.get(["remove_after_upload"])
 
-        if event == "plugin_backup_backup_created" or (event == "MovieDone" and upload_timelapse_video) or (event == "CaptureDone" and upload_timelapse_snapshots) or (event == "FileAdded" and upload_other):
+        if event == "plugin_backup_backup_created" or (event == Events.MOVIE_DONE and upload_timelapse_video) or (event == Events.CAPTURE_DONE and upload_timelapse_snapshots) or (event == Events.FILE_ADDED and upload_other):
             # Helper function for human readable sizes
             def _convert_size(size_bytes):
                 if size_bytes == 0:
@@ -96,7 +95,7 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                     upload_name = local_file_name
                 upload_path = now.strftime(self._settings.get(["upload_path"]))
 
-            elif event == "MovieDone":
+            elif event == Events.MOVIE_DONE:
                 local_file_path = payload["movie"]
                 local_file_name = payload["movie_basename"]
                 self._logger.info("Timelapse movie " + local_file_path + " created, will now attempt to upload to " + davoptions["webdav_hostname"])
@@ -110,7 +109,7 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                     # If no specific path is set for timelapses, upload them to the same directory as the backups
                     upload_path = now.strftime(self._settings.get(["upload_path"]))
 
-            elif event == "CaptureDone":
+            elif event == Events.CAPTURE_DONE:
                 # Removing snapshots makes it hard to create a timelapse
                 remove_after_upload = False
 
@@ -127,18 +126,18 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                     # If no specific path is set for timelapses, upload them to the same directory as the backups
                     upload_path = now.strftime(self._settings.get(["upload_path"]))
 
-            elif event == "FileAdded":
+            elif event == Events.FILE_ADDED:
                 # Removing random files is undesired behavior
                 remove_after_upload = False
 
                 upload_overwrite = self._settings.get(["upload_other_overwrite"])
 
                 local_file_storage = payload["storage"]
+                # Printer storage ("sdcard" in 1.x, "printer" in 2.x) has no local upload file.
+                if local_file_storage != FileDestinations.LOCAL:
+                    return
                 local_file_path = payload["path"]
                 local_file_name = payload["name"]
-                local_file_type = payload["type"]
-                _local_storage = self._settings.getBaseFolder("uploads")
-                self._logger.debug(f"Upload folder: {_local_storage}")
 
                 if self._settings.get(["upload_other_filter"]):
                     other_file_filter = self._settings.get(["upload_other_filter"]).lower().split(',')
@@ -148,7 +147,7 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
 
                 _file_match = False
                 for pattern in other_file_filter:
-                    if fn(ospath.join('/', local_file_path.lower()), ospath.join('/', pattern.strip())):
+                    if fn(posixpath.join('/', local_file_path.lower()), posixpath.join('/', pattern.strip())):
                         self._logger.info("Local file " + local_file_path + " matches " + pattern + ", will upload")
                         _file_match = True
                         break
@@ -166,22 +165,21 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                     upload_path = now.strftime(self._settings.get(["upload_path"]))
 
                 if self._settings.get(["upload_other_full_path"]):
-                    upload_path = ospath.join(upload_path, ospath.dirname(local_file_path))
+                    upload_path = posixpath.join(upload_path, posixpath.dirname(local_file_path))
                 upload_name = local_file_name
-                self._logger.debug("File " + local_file_path + " was created on storage " + local_file_storage + ", will upload to " + ospath.join(upload_path, upload_name))
-                local_file_path = ospath.join(_local_storage, local_file_path)
-                self._logger.debug(local_file_type)
+                self._logger.debug("File " + local_file_path + " was created on storage " + local_file_storage + ", will upload to " + posixpath.join(upload_path, upload_name))
+                local_file_path = self._file_manager.path_on_disk(local_file_storage, local_file_path)
 
             davclient = Client(davoptions)
             davclient.verify = self._settings.get(["verify_certificate"])
             check_space = self._settings.get(["check_space"])
             skip_path_check = self._settings.get(["disable_path_check"])
-            upload_path = ospath.join("/", upload_path)
+            upload_path = posixpath.join("/", upload_path)
 
             self._logger.debug("Filename for upload: " + upload_name)
 
-            upload_file = ospath.join("/", upload_path, upload_name)
-            upload_temp = ospath.join("/", upload_file + ".tmp")
+            upload_file = posixpath.join("/", upload_path, upload_name)
+            upload_temp = upload_file + ".tmp"
 
             self._logger.debug("Upload location: " + upload_file)
 
@@ -251,14 +249,14 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                 # Helper function to recursively create paths
                 def _recursive_create_path(path):
                     # Append leading / for preventing abspath issues
-                    path = ospath.join("/", path)
+                    path = posixpath.join("/", path)
                     if davclient.check(path):
                         self._logger.debug("Directory " + path + " was found.")
                         return True
                     else:
                         if path != "/":
                             self._logger.debug("Directory " + path + " was not found, checking parent.")
-                            if _recursive_create_path(ospath.abspath(ospath.join(path, ".."))):
+                            if _recursive_create_path(posixpath.dirname(path.rstrip("/"))):
                                 davclient.mkdir(path)
                                 self._logger.debug("Directory " + path + " has been created.")
                                 return True
@@ -290,6 +288,9 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                     self._logger.error("Something went wrong trying to check/create the upload path.")
 
     ##~~ TemplatePlugin mixin
+    def is_template_autoescaped(self):
+        return True
+
     def get_template_configs(self):
         return [
             dict(
@@ -305,27 +306,32 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
                 displayVersion=self._plugin_version,
 
                 type="github_release",
-                user="edekeijzer",
+                user="mkevenaar",
                 repo="OctoPrint-WebDavBackup",
                 current=self._plugin_version,
                 stable_branch=dict(
                     name="Stable",
                     branch="main",
-                    comittish=["main"]
+                    commitish=["main"]
                 ),
                 prerelease_branches=[
                     dict(
                         name="Development",
-                        branch="dev",
-                        comittish=["dev", "main"]
+                        branch="develop",
+                        commitish=["develop", "main"]
                     ),
                 ],
-                pip="https://github.com/edekeijzer/OctoPrint-WebDavBackup/archive/{target_version}.zip"
+                pip="https://github.com/mkevenaar/OctoPrint-WebDavBackup/archive/{target_version}.zip"
             )
         )
 
 __plugin_name__ = "WebDAV Backup"
-__plugin_pythoncompat__ = ">=3,<4"
+__plugin_version__ = "0.6.0"
+__plugin_description__ = "Automatically save OctoPrint backups to WebDAV storage."
+__plugin_author__ = "Erik de Keijzer"
+__plugin_url__ = "https://github.com/mkevenaar/OctoPrint-WebDavBackup"
+__plugin_license__ = "MIT"
+__plugin_pythoncompat__ = ">=3.8,<4"
 
 def __plugin_load__():
     global __plugin_implementation__

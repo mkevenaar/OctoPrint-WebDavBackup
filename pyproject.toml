@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "OctoPrint-WebDavBackup"
+dynamic = ["version"]
+description = "Automatically save OctoPrint backups to WebDAV storage."
+readme = "README.md"
+requires-python = ">=3.8,<4"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Erik de Keijzer", email = "erik.de.keijzer@gmail.com" },
+]
+maintainers = [
+    { name = "Maurice Kevenaar", email = "maurice@kevenaar.name" },
+]
+dependencies = [
+    "OctoPrint>=1.5.0,<3",
+    "webdavclient3",
+    "lxml",
+]
+
+[project.urls]
+Homepage = "https://github.com/mkevenaar/OctoPrint-WebDavBackup"
+Issues = "https://github.com/mkevenaar/OctoPrint-WebDavBackup/issues"
+Privacy = "https://github.com/mkevenaar/OctoPrint-WebDavBackup/blob/main/PRIVACY.md"
+Repository = "https://github.com/mkevenaar/OctoPrint-WebDavBackup"
+"Original project" = "https://github.com/edekeijzer/OctoPrint-WebDavBackup"
+
+[project.entry-points."octoprint.plugin"]
+webdavbackup = "octoprint_webdavbackup"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.hatch.version]
+path = "octoprint_webdavbackup/__init__.py"
+pattern = '__plugin_version__ = "(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["octoprint_webdavbackup"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/octoprint_webdavbackup",
+    "/tests",
+    "/.github/CONTRIBUTING.md",
+    "/.github/CODE_OF_CONDUCT.md",
+    "/.github/SECURITY.md",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,109 @@
+---
+name: Release
+
+on:
+  push:
+    branches:
+      - release/*
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release
+    uses: ./.github/workflows/CI.yaml
+    permissions:
+      contents: read
+
+  release:
+    name: Release
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install GitVersion
+        uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          versionSpec: '7.0.x'
+
+      - name: Use GitVersion
+        uses: gittools/actions/gitversion/execute@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        id: gitversion
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+
+      - name: Check release version
+        env:
+          RELEASE_VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
+        run: |
+          python - <<'PY'
+          import ast
+          import os
+          from pathlib import Path
+
+          source = ast.parse(Path("octoprint_webdavbackup/__init__.py").read_text(encoding="utf-8"))
+          version = next(
+              ast.literal_eval(node.value)
+              for node in source.body
+              if isinstance(node, ast.Assign)
+              and any(isinstance(target, ast.Name) and target.id == "__plugin_version__" for target in node.targets)
+          )
+          expected = os.environ["RELEASE_VERSION"]
+          if version != expected:
+              raise SystemExit(f"Plugin version {version} does not match release version {expected}")
+          PY
+
+      - name: Build and validate distributions
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+
+      - name: Zip release
+        run: git archive --format=zip --output=release.zip HEAD
+
+      - name: Install GitReleaseManager
+        uses: gittools/actions/gitreleasemanager/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          versionSpec: '0.20.x'
+
+      - name: Create release with GitReleaseManager
+        uses: gittools/actions/gitreleasemanager/create@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          milestone: ${{ steps.gitversion.outputs.majorMinorPatch }}
+          name: 'Release ${{ steps.gitversion.outputs.majorMinorPatch }}'
+          targetcommitish: ${{ github.sha }}
+          assets: |
+            release.zip
+
+      - name: Publish release with GitReleaseManager
+        uses: gittools/actions/gitreleasemanager/publish@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          milestone: ${{ steps.gitversion.outputs.majorMinorPatch }}
+
+      - name: Close release with GitReleaseManager
+        uses: gittools/actions/gitreleasemanager/close@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          milestone: ${{ steps.gitversion.outputs.majorMinorPatch }}
