@@ -326,7 +326,7 @@ class WebDavBackupPlugin(octoprint.plugin.SettingsPlugin,
         )
 
 __plugin_name__ = "WebDAV Backup"
-__plugin_version__ = "0.6.0"
+__plugin_version__ = "1.1.0"
 __plugin_description__ = "Automatically save OctoPrint backups to WebDAV storage."
 __plugin_author__ = "Erik de Keijzer"
 __plugin_url__ = "https://github.com/mkevenaar/OctoPrint-WebDavBackup"

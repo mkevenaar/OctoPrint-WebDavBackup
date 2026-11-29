@@ -7,6 +7,8 @@
 
 This plugin will automatically upload a backup upon completion to your WebDAV storage, like Nextcloud.
 
+See the [changelog](CHANGELOG.md) for release notes and upgrade information.
+
 ## Maintenance and credits
 
 This plugin is now maintained by [Maurice Kevenaar (@mkevenaar)](https://github.com/mkevenaar) in [this repository](https://github.com/mkevenaar/OctoPrint-WebDavBackup).

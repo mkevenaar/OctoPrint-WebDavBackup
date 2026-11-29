@@ -50,6 +50,8 @@ include = [
     "/.github/CODE_OF_CONDUCT.md",
     "/.github/SECURITY.md",
     "/README.md",
+    "/CHANGELOG.md",
+    "/PRIVACY.md",
     "/LICENSE",
     "/pyproject.toml",
 ]
