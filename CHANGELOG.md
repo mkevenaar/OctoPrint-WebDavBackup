@@ -1,6 +1,20 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.1 (unreleased)
+
+### Changed
+
+- Align packaging with OctoPrint's plugin template. Use setuptools with a minimal `setup.py` for license metadata on older setuptools versions and a `MANIFEST.in` that includes the settings template in built packages.
+- Read the plugin version and description from package metadata and show the privacy policy link in OctoPrint's Plugin Manager.
+- Use the host's existing OctoPrint installation by dropping OctoPrint from the package dependencies.
+
+### Maintenance
+
+- Document the `libxslt1.1` runtime dependency for affected `lxml` wheels on Raspberry Pi OS and OctoPi, including how to recover from `ImportError: libxslt.so.1`.
+- Show skipped tests, expected failures, and unexpected passes in pytest's short summary.
+- Update the package author and MIT copyright notice to reflect Maurice Kevenaar's maintenance.
+
+## 1.1.0
 
 ### Changed
 
@@ -21,7 +35,6 @@
 - Add regression tests covering backup, timelapse, and filtered local-file uploads, upload failures, and template rendering.
 - Add CI for OctoPrint 1.11.7 and 2.0.2, package validation, and release automation using GitTools Actions v5 and GitVersion 7.
 - Add contribution, support, security, and privacy documentation.
-- Document the libxslt runtime dependency needed by dynamically linked _lxml_ wheels on Raspberry Pi / OctoPi, including recovery from `ImportError: libxslt.so.1`.
 
 ### Upgrade notes
 

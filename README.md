@@ -64,7 +64,9 @@ To switch an existing installation from the original repository, reinstall the p
 
 ## Development
 
-Packaging is configured in `pyproject.toml` and supports isolated builds without OctoPrint installed in the build environment. The plugin version is defined in `octoprint_webdavbackup/__init__.py` as `__plugin_version__`.
+Setuptools reads the packaging configuration from `pyproject.toml` and can build the plugin in isolation without OctoPrint installed.
+`setup.py` supplies the license metadata for compatibility with versions of setuptools before 77.
+The plugin version is defined in `octoprint_webdavbackup/__init__.py` as `__plugin_version__`.
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for development setup, tests, packaging checks, and the release process.
 

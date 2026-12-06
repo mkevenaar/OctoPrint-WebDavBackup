@@ -1,0 +1,4 @@
+include README.md CHANGELOG.md PRIVACY.md LICENSE
+include .github/CONTRIBUTING.md .github/CODE_OF_CONDUCT.md .github/SECURITY.md
+recursive-include octoprint_webdavbackup/templates *
+recursive-include tests *.py
