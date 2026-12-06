@@ -70,9 +70,8 @@ By participating in this project, you agree to follow the
 
 ## Releases
 
-1. Set `__plugin_version__` in `octoprint_webdavbackup/__init__.py` to the next
-   release version, update `CHANGELOG.md`, and commit the changes. Packaging
-   reads this same version value.
+1. Set `project.version` in `pyproject.toml` to the next release version, update
+   `CHANGELOG.md`, and commit the changes.
 2. Create the matching GitHub milestone and assign the relevant issues and pull
    requests so GitReleaseManager can generate release notes.
 3. Push a `release/<version>` branch. CI must pass, and the release workflow

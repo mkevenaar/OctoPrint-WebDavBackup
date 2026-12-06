@@ -66,7 +66,7 @@ To switch an existing installation from the original repository, reinstall the p
 
 Setuptools reads the packaging configuration from `pyproject.toml` and can build the plugin in isolation without OctoPrint installed.
 `setup.py` supplies the license metadata for compatibility with versions of setuptools before 77.
-The plugin version is defined in `octoprint_webdavbackup/__init__.py` as `__plugin_version__`.
+The plugin version is defined in `pyproject.toml` as `project.version`.
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for development setup, tests, packaging checks, and the release process.
 

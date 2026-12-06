@@ -52,20 +52,15 @@ jobs:
           RELEASE_VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
         run: |
           python - <<'PY'
-          import ast
           import os
+          import tomllib
           from pathlib import Path
 
-          source = ast.parse(Path("octoprint_webdavbackup/__init__.py").read_text(encoding="utf-8"))
-          version = next(
-              ast.literal_eval(node.value)
-              for node in source.body
-              if isinstance(node, ast.Assign)
-              and any(isinstance(target, ast.Name) and target.id == "__plugin_version__" for target in node.targets)
-          )
+          with Path("pyproject.toml").open("rb") as pyproject:
+              version = tomllib.load(pyproject)["project"]["version"]
           expected = os.environ["RELEASE_VERSION"]
           if version != expected:
-              raise SystemExit(f"Plugin version {version} does not match release version {expected}")
+              raise SystemExit(f"Package version {version} does not match release version {expected}")
           PY
 
       - name: Build and validate distributions

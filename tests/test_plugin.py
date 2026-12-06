@@ -1,3 +1,4 @@
+from importlib.metadata import distribution
 from pathlib import Path
 from unittest.mock import Mock, call
 
@@ -17,7 +18,7 @@ def plugin(monkeypatch):
     instance._settings = Mock(spec=["get"])
     instance._settings.get.side_effect = lambda path: values.get(path[0])
     instance._file_manager = Mock(spec=["path_on_disk"])
-    instance._plugin_version = plugin_module.__plugin_version__
+    instance._plugin_version = distribution("OctoPrint-WebDavBackup").version
     client = Mock()
     client.check.return_value = True
     client.free.return_value = 1024
@@ -173,8 +174,6 @@ def test_settings_template_renders_with_autoescaping(plugin):
 
 
 def test_octoprint_entry_point_loads_plugin_and_update_hook():
-    from importlib.metadata import distribution
-
     package = distribution("OctoPrint-WebDavBackup")
     entry_point = next(entry for entry in package.entry_points if entry.group == "octoprint.plugin" and entry.name == "webdavbackup")
     module = entry_point.load()
